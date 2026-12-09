@@ -28,7 +28,7 @@ class ExampleTest extends TestCase
             ->get(route('students.index'))
             ->assertOk()
             ->assertSee('<h1>Student List</h1>', false)
-            ->assertSee('No students found.');
+            ->assertSee('id="student-table-body"', false);
 
         $this->actingAs($user)
             ->get(route('students.create'))

@@ -15,6 +15,10 @@ class Student extends Model
         'date_of_birth',
     ];
 
+    protected $appends = [
+        'age',
+    ];
+
     protected function casts(): array
     {
         return [

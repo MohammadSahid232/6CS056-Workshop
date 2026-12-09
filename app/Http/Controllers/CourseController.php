@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Course;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -13,11 +15,21 @@ class CourseController extends Controller
 {
     public function index(Request $request): View
     {
-        $courses = $request->user()->role === 'admin'
-            ? Course::with('user')->latest()->get()
-            : $request->user()->courses()->with('user')->latest()->get();
+        $courses = $this->courseQueryForUser($request)->get();
 
         return view('course.list', ['courses' => $courses]);
+    }
+
+    public function search(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->query('search', ''));
+        $query = $this->courseQueryForUser($request);
+
+        if ($search !== '') {
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        return response()->json($query->get());
     }
 
     public function create(): View
@@ -69,6 +81,15 @@ class CourseController extends Controller
         return redirect()
             ->route('courses.index')
             ->with('success', 'Course deleted successfully!');
+    }
+
+    private function courseQueryForUser(Request $request): Builder
+    {
+        $user = $request->user();
+
+        return Course::with('user')
+            ->when($user->role !== 'admin', fn (Builder $query) => $query->where('user_id', $user->id))
+            ->latest();
     }
 
     private function rules(): array
