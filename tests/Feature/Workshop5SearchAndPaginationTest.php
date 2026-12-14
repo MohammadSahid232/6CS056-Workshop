@@ -140,7 +140,7 @@ class Workshop5SearchAndPaginationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        for ($i = 1; $i <= 25; $i++) {
+        for ($i = 1; $i <= 5; $i++) {
             Student::create([
                 'name' => sprintf('Student %02d', $i),
                 'email' => sprintf('student%02d@example.com', $i),
@@ -150,32 +150,43 @@ class Workshop5SearchAndPaginationTest extends TestCase
             ]);
         }
 
-        // Page 1: 10 of 25
+        // Page 1: 2 of 5 (Next page allowed when > 2 students, e.g. 3+)
         $this->actingAs($user)
             ->getJson(route('students.data', ['page' => 1]))
             ->assertOk()
             ->assertJsonPath('current_page', 1)
             ->assertJsonPath('last_page', 3)
-            ->assertJsonCount(10, 'students')
+            ->assertJsonCount(2, 'students')
             ->assertJsonFragment(['name' => 'Student 01'])
-            ->assertJsonMissing(['name' => 'Student 11']);
+            ->assertJsonMissing(['name' => 'Student 03']);
 
-        // Page 3: remaining 5 of 25
+        // Page 3: remaining 1 of 5
         $this->actingAs($user)
             ->getJson(route('students.data', ['page' => 3]))
             ->assertOk()
             ->assertJsonPath('current_page', 3)
             ->assertJsonPath('last_page', 3)
-            ->assertJsonCount(5, 'students')
-            ->assertJsonFragment(['name' => 'Student 25']);
+            ->assertJsonCount(1, 'students')
+            ->assertJsonFragment(['name' => 'Student 05']);
 
-        // Search filters results and returns valid pagination metadata
+        // Search filters results and returns valid pagination metadata (3 matches -> 2 pages)
         $this->actingAs($user)
-            ->getJson(route('students.data', ['search' => 'Student 2', 'page' => 1]))
+            ->getJson(route('students.data', ['search' => 'Student 0', 'page' => 1]))
             ->assertOk()
             ->assertJsonPath('current_page', 1)
-            ->assertJsonPath('last_page', 1)
-            ->assertJsonCount(6, 'students'); // Student 20..25
+            ->assertJsonPath('last_page', 3)
+            ->assertJsonCount(2, 'students');
+
+        // Exactly 3 matching records -> last_page = 2 so Next is allowed on page 1
+        Student::query()->where('name', 'Student 04')->delete();
+        Student::query()->where('name', 'Student 05')->delete();
+
+        $this->actingAs($user)
+            ->getJson(route('students.data', ['page' => 1]))
+            ->assertOk()
+            ->assertJsonPath('current_page', 1)
+            ->assertJsonPath('last_page', 2)
+            ->assertJsonCount(2, 'students');
 
         // No results
         $this->actingAs($user)

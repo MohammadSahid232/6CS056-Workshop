@@ -17,7 +17,23 @@ class ExampleTest extends TestCase
             ->assertOk()
             ->assertSee('Training Institute Management System')
             ->assertSee('Login')
-            ->assertSee('Register');
+            ->assertSee('Register')
+            ->assertDontSee('window.history.back()');
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertDontSee('window.history.back()');
+
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertDontSee('window.history.back()');
+
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('courses.index'))
+            ->assertOk()
+            ->assertSee('window.history.back()');
     }
 
     public function test_student_index_and_create_pages_render_their_headings(): void
